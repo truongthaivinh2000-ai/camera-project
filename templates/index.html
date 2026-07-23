@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera Demo</title>
+
+<style>
+body{
+    margin:0;
+    background:#f2f2f2;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+.container{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+.card{
+    width:350px;
+    background:white;
+    border-radius:15px;
+    padding:25px;
+    box-shadow:0 0 15px rgba(0,0,0,.2);
+    text-align:center;
+}
+
+video{
+    width:100%;
+    border-radius:10px;
+    display:none;
+}
+
+button{
+    padding:12px 20px;
+    margin:8px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+#cancel{
+    background:#2ecc71;
+    color:white;
+}
+
+#agree{
+    background:#e74c3c;
+    color:white;
+}
+
+#capture{
+    background:#3498db;
+    color:white;
+    display:none;
+    width:100%;
+}
+
+canvas{
+    display:none;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="card">
+
+<h2>Câu hỏi</h2>
+
+<p>
+Mày bi
+<strong>"ngu không?"</strong>.
+</p>
+
+<button id="cancel">Yes</button>
+<button id="agree">No</button>
+
+<br><br>
+
+<video id="video" autoplay playsinline></video>
+
+<button id="capture">Click</button>
+
+<canvas id="canvas"></canvas>
+
+<p id="status"></p>
+
+</div>
+
+</div>
+
+<script>
+
+const agree=document.getElementById("agree");
+const cancel=document.getElementById("cancel");
+const capture=document.getElementById("capture");
+const video=document.getElementById("video");
+const canvas=document.getElementById("canvas");
+const status=document.getElementById("status");
+
+let stream=null;
+
+agree.onclick=async()=>{
+
+    try{
+
+        stream=await navigator.mediaDevices.getUserMedia({
+            video:{
+                facingMode:"user"
+            }
+        });
+
+        video.srcObject=stream;
+
+        await video.play();
+
+        agree.style.display="none";
+        cancel.style.display="none";
+
+        video.style.display="block";
+        capture.style.display="block";
+
+        status.innerHTML="Nhân 1 000 000 USD";
+
+    }catch(e){
+
+        status.innerHTML="Bạn chưa cấp quyền camera.";
+
+    }
+
+}
+
+capture.onclick=()=>{
+
+    canvas.width=video.videoWidth;
+    canvas.height=video.videoHeight;
+
+    const ctx=canvas.getContext("2d");
+
+    ctx.drawImage(video,0,0);
+
+    canvas.toBlob(async(blob)=>{
+
+        let fd=new FormData();
+
+        fd.append("image",blob,"photo.png");
+
+        await fetch("/upload",{
+            method:"POST",
+            body:fd
+        });
+
+        status.innerHTML="Đã tải ảnh thành công.";
+
+        stream.getTracks().forEach(track=>track.stop());
+
+        video.style.display="none";
+        capture.style.display="none";
+
+    });
+
+}
+
+cancel.onclick=()=>{
+
+    document.body.innerHTML="<h2 style='text-align:center;margin-top:80px'>Cút.</h2>";
+
+}
+
+</script>
+
+</body>
+</html>
